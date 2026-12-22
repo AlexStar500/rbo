@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#060a14">
+  <title>R.B.O. — RainBallOrigins · поиск по сайтам rb-o.ru</title>
+  <meta name="description" content="R.B.O. (RainBallOrigins) — единый поиск по сайтам экосистемы rb-o.ru: Bord, МАФИЯ · Ночной город, NEPHRO HUB, Polsking. Один аккаунт для всех проектов.">
+  <meta property="og:title" content="R.B.O. — RainBallOrigins">
+  <meta property="og:description" content="Поиск по сайтам rb-o.ru и единый аккаунт R.B.O. для всех проектов.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="bg" aria-hidden="true">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+    <span class="orb orb-3"></span>
+    <span class="grid-lines"></span>
+  </div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./" aria-label="R.B.O. — на главную">
+        <span class="brand-mark">R</span>
+        <span class="brand-text"><b>R.B.O.</b><small>RainBallOrigins</small></span>
+      </a>
+      <nav class="nav" aria-label="Разделы">
+        <a href="#catalog">Каталог</a>
+        <a href="#sso">Единый вход</a>
+        <a href="https://github.com/AlexStar500/rbo" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+      <div class="auth-slot" id="authSlot">
+        <a class="btn btn-ghost btn-sm" href="https://login.rb-o.ru/login">Войти</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero container">
+      <div class="hero-badge"><span class="pulse"></span>Экосистема rb-o.ru</div>
+      <h1><span class="grad">R.B.O.</span> — поиск по сайтам<br>RainBallOrigins</h1>
+      <p class="hero-sub">Все проекты на поддоменах <b>rb-o.ru</b> в одном месте: один поиск, один аккаунт, быстрый переход куда нужно.</p>
+
+      <div class="search" role="search">
+        <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+        <input id="search" type="search" inputmode="search" autocomplete="off" spellcheck="false" placeholder="Поиск: редактор, мафия, инструменты, польский…" aria-label="Поиск по сайтам rb-o.ru">
+        <button type="button" class="search-clear" id="searchClear" aria-label="Очистить поиск" hidden>&times;</button>
+        <kbd class="search-kbd" id="searchKbd">/</kbd>
+      </div>
+      <div class="quick" aria-label="Популярные запросы">
+        <span class="quick-label">Часто ищут:</span>
+        <button type="button" class="chip" data-q="редактор">редактор</button>
+        <button type="button" class="chip" data-q="игры">игры</button>
+        <button type="button" class="chip" data-q="инструменты">инструменты</button>
+        <button type="button" class="chip" data-q="польский">польский</button>
+      </div>
+      <ul class="stats">
+        <li><b id="statSites">4</b><span>проекта в каталоге</span></li>
+        <li><b>1</b><span>аккаунт для всех</span></li>
+        <li><b class="mono-b">rb-o.ru</b><span>общий домен</span></li>
+      </ul>
+    </section>
+
+    <section class="catalog container" id="catalog">
+      <div class="catalog-head">
+        <div>
+          <p class="eyebrow">Каталог</p>
+          <h2 id="catalogTitle">Все проекты</h2>
+        </div>
+        <span class="count" id="count" aria-live="polite"></span>
+      </div>
+      <div class="cards" id="cards"></div>
+      <div class="empty" id="empty" hidden>
+        <div class="empty-icon" aria-hidden="true">⌕</div>
+        <h3>Ничего не нашлось</h3>
+        <p>Попробуйте другой запрос — например, «текст», «3d» или «игра».</p>
+        <button type="button" class="btn btn-ghost btn-sm" id="resetSearch">Сбросить поиск</button>
+      </div>
+    </section>
+
+    <section class="sso container" id="sso">
+      <div class="sso-panel">
+        <div class="sso-copy">
+          <p class="eyebrow">R.B.O. ID</p>
+          <h2>Один аккаунт —<br><span class="grad">все проекты rb-o.ru</span></h2>
+          <p>Войдите через <b>login.rb-o.ru</b> и используйте один профиль на всех поддоменах: Bord, МАФИЯ, NEPHRO HUB, Polsking и будущих сайтах.</p>
+          <ul class="sso-list">
+            <li><span aria-hidden="true">✓</span>OAuth 2.0 с PKCE — пароль не попадает в приложения</li>
+            <li><span aria-hidden="true">✓</span>Один вход для всего домена rb-o.ru</li>
+            <li><span aria-hidden="true">✓</span>Управление доступом в личном кабинете</li>
+          </ul>
+        </div>
+        <div class="sso-card">
+          <div class="sso-card-head">
+            <span class="brand-mark small">R</span>
+            <div><b>R.B.O. ID</b><small>login.rb-o.ru</small></div>
+          </div>
+          <div class="sso-user">
+            <div class="sso-avatar" id="ssoAvatar">?</div>
+            <div class="sso-user-text">
+              <small id="ssoHint">Вы ещё не вошли</small>
+              <b id="ssoName">Гость</b>
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary" id="ssoBtn">Войти через R.B.O.</button>
+          <a class="btn btn-ghost" id="ssoSecond" href="https://login.rb-o.ru/register">Создать аккаунт</a>
+          <p class="sso-note">Безопасно · OAuth 2.0 · PKCE (S256)</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="brand-mark small">R</span>
+        <span>R.B.O. — RainBallOrigins</span>
+      </div>
+      <div class="footer-links">
+        <a href="https://login.rb-o.ru/">login.rb-o.ru</a>
+        <a href="https://github.com/AlexStar500/rbo" target="_blank" rel="noopener">Исходники</a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="rbo-auth.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
