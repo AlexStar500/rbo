@@ -1,5 +1,7 @@
 name: Deploy R.B.O. portal
 
+# Публикует статический портал из web/ на GitHub Pages (web.rb-o.ru).
+
 on:
   push:
     branches: [main]
