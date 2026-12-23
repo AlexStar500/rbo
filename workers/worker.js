@@ -59,7 +59,7 @@ const DEFAULT_CLIENTS = {
   web: {
     client_id: 'web',
     name: 'R.B.O. — портал',
-    description: 'Главная страница экосистемы RainBallOrigins',
+    description: 'Поисковик по сайтам rb-o.ru и интернету',
     homepage: 'https://web.rb-o.ru/',
     redirect_uris: ['https://web.rb-o.ru/', 'http://localhost:8080/'],
     public: true,
@@ -945,11 +945,11 @@ ${script ? `<script>${script}</script>` : ''}
 }
 
 function brandBlock() {
-  return '<a class="brand" href="/"><span class="logo">R</span><span><b>R.B.O.</b><small>RainBallOrigins ID</small></span></a>';
+  return '<a class="brand" href="/"><span class="logo">R</span><span><b>R.B.O.</b><small>rb-o.ru</small></span></a>';
 }
 
 function footerBlock() {
-  return '<p class="foot">R.B.O. — RainBallOrigins · <a href="https://web.rb-o.ru/">web.rb-o.ru</a></p>';
+  return '<p class="foot">R.B.O. · <a href="https://web.rb-o.ru/">web.rb-o.ru</a></p>';
 }
 
 function renderErrorPage(title, message, status = 400) {
