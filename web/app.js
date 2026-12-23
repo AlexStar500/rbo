@@ -1,4 +1,4 @@
-/* R.B.O. — портал-поиск по сайтам rb-o.ru. Работает без сборки и зависимостей. */
+/* R.B.O. — поисковик по сайтам rb-o.ru и интернету. Работает без сборки и зависимостей. */
 (function () {
   'use strict';
 
@@ -70,6 +70,55 @@
   ];
 
   /* ------------------------------------------------------------------ */
+  /*  Поисковые движки                                                   */
+  /* ------------------------------------------------------------------ */
+
+  var ENGINES = {
+    local: {
+      id: 'local',
+      name: 'Сайты rb-o.ru',
+      placeholder: 'Поиск по сайтам rb-o.ru: редактор, мафия, инструменты…'
+    },
+    duckduckgo: {
+      id: 'duckduckgo',
+      name: 'DuckDuckGo',
+      color: '#de5833',
+      placeholder: 'Запрос в DuckDuckGo…',
+      url: 'https://duckduckgo.com/?q={q}&kl=ru-ru'
+    },
+    yandex: {
+      id: 'yandex',
+      name: 'Яндекс',
+      color: '#fc3f1d',
+      placeholder: 'Запрос в Яндексе…',
+      url: 'https://yandex.ru/search/?text={q}'
+    },
+    google: {
+      id: 'google',
+      name: 'Google',
+      color: '#4285f4',
+      placeholder: 'Запрос в Google…',
+      url: 'https://www.google.com/search?q={q}&hl=ru'
+    },
+    bing: {
+      id: 'bing',
+      name: 'Bing',
+      color: '#149e9e',
+      placeholder: 'Запрос в Bing…',
+      url: 'https://www.bing.com/search?q={q}'
+    },
+    wikipedia: {
+      id: 'wikipedia',
+      name: 'Википедия',
+      color: '#cbd5e1',
+      placeholder: 'Поиск в Википедии…',
+      url: 'https://ru.wikipedia.org/w/index.php?search={q}'
+    }
+  };
+
+  var WEB_ENGINE_IDS = ['duckduckgo', 'yandex', 'google', 'bing', 'wikipedia'];
+
+  /* ------------------------------------------------------------------ */
   /*  Утилиты                                                            */
   /* ------------------------------------------------------------------ */
 
@@ -103,6 +152,27 @@
     return forms[2];
   }
 
+  // Превращает HTML/сущности из внешнего API в безопасный текст.
+  function cleanText(raw) {
+    var value = String(raw == null ? '' : raw);
+    if (!value) return '';
+    try {
+      if (typeof DOMParser === 'function') {
+        var doc = new DOMParser().parseFromString(value, 'text/html');
+        return (doc && doc.body && doc.body.textContent) || '';
+      }
+    } catch (e) {}
+    return value.replace(/<[^>]+>/g, ' ');
+  }
+
+  function safeHttpUrl(raw) {
+    try {
+      var url = new URL(String(raw || ''));
+      if (url.protocol === 'https:' || url.protocol === 'http:') return url.href;
+    } catch (e) {}
+    return '';
+  }
+
   var toastTimer = null;
   function showToast(message) {
     var el = $('toast');
@@ -116,16 +186,72 @@
   }
 
   /* ------------------------------------------------------------------ */
-  /*  Поиск по каталогу                                                  */
+  /*  Поиск: состояние и элементы                                        */
   /* ------------------------------------------------------------------ */
 
   var searchInput = $('search');
+  var searchForm = $('searchForm');
+  var searchGo = $('searchGo');
+  var enginesEl = $('engines');
   var cardsEl = $('cards');
   var emptyEl = $('empty');
   var countEl = $('count');
   var titleEl = $('catalogTitle');
   var clearBtn = $('searchClear');
+  var webStrip = $('webStrip');
+  var webStripLinks = $('webStripLinks');
+  var emptyEngines = $('emptyEngines');
+  var webResults = $('webResults');
+  var webPanel = $('webPanel');
+
   var currentQuery = '';
+  var currentEngine = 'local';
+
+  /* ------------------------------------------------------------------ */
+  /*  Открытие ссылок и движков                                          */
+  /* ------------------------------------------------------------------ */
+
+  function openUrlNewTab(url) {
+    try {
+      var link = document.createElement('a');
+      link.href = url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (e) {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+  }
+
+  function openEngine(engineId, query) {
+    var engine = ENGINES[engineId];
+    if (!engine || !engine.url) return;
+    var q = String(query || '').trim();
+    if (!q) {
+      if (searchInput) searchInput.focus();
+      return;
+    }
+    openUrlNewTab(engine.url.replace('{q}', encodeURIComponent(q)));
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  Каталог rb-o.ru                                                    */
+  /* ------------------------------------------------------------------ */
+
+  function filterSites(query) {
+    var tokens = normalize(query).split(/\s+/).filter(Boolean);
+    if (!tokens.length) return SITES.slice();
+    return SITES.filter(function (site) {
+      var haystack = normalize([
+        site.title, site.host, site.description, site.category, site.tags.join(' ')
+      ].join(' '));
+      return tokens.every(function (token) {
+        return haystack.indexOf(token) !== -1;
+      });
+    });
+  }
 
   function highlight(text, rawTokens) {
     var out = escapeHtml(text);
@@ -162,51 +288,355 @@
     );
   }
 
+  function engineButtonsHtml() {
+    return WEB_ENGINE_IDS.map(function (id) {
+      var engine = ENGINES[id];
+      return (
+        '<button type="button" class="web-link' + (id === currentEngine ? ' is-active' : '') + '" data-engine="' + engine.id + '" title="Найти в ' + escapeHtml(engine.name) + '">' +
+          '<span class="engine-dot" style="background:' + engine.color + '"></span>' +
+          '<span>' + escapeHtml(engine.name) + '</span>' +
+          '<span class="ext" aria-hidden="true">↗</span>' +
+        '</button>'
+      );
+    }).join('');
+  }
+
+  function renderEmptyEngines() {
+    if (!emptyEngines) return;
+    var q = currentQuery.trim();
+    if (!q) {
+      emptyEngines.innerHTML = '';
+      return;
+    }
+    emptyEngines.innerHTML =
+      '<span class="empty-engines-label">Искать «' + escapeHtml(q) + '» в интернете:</span>' +
+      engineButtonsHtml();
+  }
+
   function renderCatalog() {
+    if (!cardsEl) return;
     var normQuery = normalize(currentQuery);
     var tokens = normQuery.split(/\s+/).filter(Boolean);
     var rawTokens = currentQuery.toLowerCase().split(/\s+/).filter(function (t) {
       return /^[a-zа-яё0-9_-]+$/i.test(t);
     });
 
-    var matched = SITES.filter(function (site) {
-      var haystack = normalize([
-        site.title, site.host, site.description, site.category, site.tags.join(' ')
-      ].join(' '));
-      return tokens.every(function (token) {
-        return haystack.indexOf(token) !== -1;
-      });
-    });
+    var matched = filterSites(currentQuery);
 
     cardsEl.innerHTML = matched.map(function (site) {
       return cardHtml(site, rawTokens);
     }).join('');
-    emptyEl.hidden = matched.length !== 0;
+    if (emptyEl) emptyEl.hidden = matched.length !== 0;
 
     if (tokens.length) {
-      titleEl.textContent = 'Результаты поиска';
-      countEl.textContent = 'Найдено: ' + matched.length;
+      if (titleEl) titleEl.textContent = 'Совпадения на rb-o.ru';
+      if (countEl) countEl.textContent = 'Найдено: ' + matched.length;
     } else {
-      titleEl.textContent = 'Все проекты';
-      countEl.textContent = SITES.length + ' ' + plural(SITES.length, ['проект', 'проекта', 'проектов']);
+      if (titleEl) titleEl.textContent = 'Проекты rb-o.ru';
+      if (countEl) countEl.textContent = SITES.length + ' ' + plural(SITES.length, ['проект', 'проекта', 'проектов']);
     }
+    renderEmptyEngines();
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  Веб-поиск: DuckDuckGo Instant Answer + Википедия                   */
+  /* ------------------------------------------------------------------ */
+
+  var webSearchTimer = null;
+  var webSearchSeq = 0;
+  var webAbort = null;
+
+  function cancelWebSearch() {
+    if (webAbort) {
+      try { webAbort.abort(); } catch (e) {}
+      webAbort = null;
+    }
+  }
+
+  function hideWebResults() {
+    if (webPanel) webPanel.innerHTML = '';
+    if (webResults) webResults.hidden = true;
+  }
+
+  function extractRelated(ddg) {
+    var out = [];
+    var items = Array.isArray(ddg.RelatedTopics) ? ddg.RelatedTopics : [];
+    function add(item) {
+      if (!item || typeof item !== 'object') return;
+      if (Array.isArray(item.Topics)) {
+        item.Topics.forEach(add);
+        return;
+      }
+      var text = cleanText(item.Text || '').trim();
+      var url = safeHttpUrl(item.FirstURL || '');
+      if (!text || !url) return;
+      var title = text;
+      var snippet = '';
+      var idx = text.indexOf(' - ');
+      if (idx > 0) {
+        title = text.slice(0, idx);
+        snippet = text.slice(idx + 3);
+      } else if (text.length > 90) {
+        title = text.slice(0, 90) + '…';
+      }
+      out.push({ title: title, snippet: snippet, url: url });
+    }
+    items.forEach(add);
+    return out.slice(0, 4);
+  }
+
+  function buildInstantAnswer(ddg) {
+    if (!ddg || typeof ddg !== 'object') return '';
+    var heading = cleanText(ddg.Heading || '').trim();
+    var text = cleanText(ddg.AbstractText || '').trim();
+    var answer = cleanText(ddg.Answer || '').trim();
+    var definition = cleanText(ddg.Definition || '').trim();
+    var bodyText = text || answer || definition;
+    var source = cleanText(ddg.AbstractSource || ddg.DefinitionSource || ddg.AnswerType || '').trim();
+    var link = safeHttpUrl(ddg.AbstractURL || ddg.DefinitionURL || '');
+    var related = extractRelated(ddg);
+    if (!bodyText && !related.length) return '';
+
+    var relatedHtml = '';
+    if (related.length) {
+      relatedHtml = '<ul class="ia-related">' + related.map(function (item) {
+        return (
+          '<li><a href="' + escapeHtml(item.url) + '" target="_blank" rel="noopener noreferrer">' +
+            '<b>' + escapeHtml(item.title) + '</b>' +
+            (item.snippet ? '<span>' + escapeHtml(item.snippet) + '</span>' : '') +
+          '</a></li>'
+        );
+      }).join('') + '</ul>';
+    }
+
+    var sourceHtml = '';
+    if (source) {
+      sourceHtml = link
+        ? '<a href="' + escapeHtml(link) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(source) + ' ↗</a>'
+        : '<span class="ia-source">' + escapeHtml(source) + '</span>';
+    }
+
+    return (
+      '<article class="web-card ia-card">' +
+        '<div class="web-card-head"><span class="engine-dot" style="background:#de5833"></span><span>DuckDuckGo · быстрый ответ</span></div>' +
+        (heading ? '<h3>' + escapeHtml(heading) + '</h3>' : '') +
+        (bodyText ? '<p class="ia-text">' + escapeHtml(bodyText) + '</p>' : '') +
+        relatedHtml +
+        '<div class="web-card-foot">' +
+          sourceHtml +
+          '<button type="button" class="web-link-inline" data-engine="duckduckgo">Открыть в DuckDuckGo →</button>' +
+        '</div>' +
+      '</article>'
+    );
+  }
+
+  function buildWikiResults(wiki) {
+    var items = wiki && wiki.query && Array.isArray(wiki.query.search) ? wiki.query.search : [];
+    var rows = [];
+    items.slice(0, 4).forEach(function (item) {
+      if (!item) return;
+      var title = cleanText(item.title || '').trim();
+      if (!title) return;
+      var snippet = cleanText(item.snippet || '').trim();
+      var url = 'https://ru.wikipedia.org/wiki/' + encodeURIComponent(title.replace(/ /g, '_'));
+      rows.push(
+        '<a class="wiki-item" href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">' +
+          '<b>' + escapeHtml(title) + '</b>' +
+          (snippet ? '<span>' + escapeHtml(snippet) + '</span>' : '') +
+          '<small>ru.wikipedia.org ↗</small>' +
+        '</a>'
+      );
+    });
+    if (!rows.length) return '';
+    return (
+      '<div class="web-card wiki-card">' +
+        '<div class="web-card-head"><span class="engine-dot" style="background:#cbd5e1"></span><span>Википедия</span></div>' +
+        '<div class="wiki-list">' + rows.join('') + '</div>' +
+      '</div>'
+    );
+  }
+
+  function renderWebResults(query, ddg, wiki) {
+    if (!webResults || !webPanel) return;
+    var iaHtml = buildInstantAnswer(ddg);
+    var wikiHtml = buildWikiResults(wiki);
+    if (!iaHtml && !wikiHtml) {
+      webPanel.innerHTML = '';
+      webResults.hidden = true;
+      return;
+    }
+    webPanel.innerHTML = iaHtml + wikiHtml;
+    webResults.hidden = false;
+  }
+
+  function fetchWebResults(query) {
+    if (!webResults || !webPanel) return;
+    var seq = ++webSearchSeq;
+    cancelWebSearch();
+
+    var controller = null;
+    try {
+      if (typeof AbortController === 'function') controller = new AbortController();
+    } catch (e) {
+      controller = null;
+    }
+    webAbort = controller;
+    var opts = controller ? { signal: controller.signal } : {};
+
+    var ddgUrl = 'https://api.duckduckgo.com/?' + new URLSearchParams({
+      q: query,
+      format: 'json',
+      no_html: '1',
+      skip_disambig: '1',
+      t: 'rbo-portal'
+    }).toString();
+
+    var wikiUrl = 'https://ru.wikipedia.org/w/api.php?' + new URLSearchParams({
+      action: 'query',
+      list: 'search',
+      srsearch: query,
+      srlimit: '4',
+      format: 'json',
+      utf8: '1'
+    }).toString() + '&origin=*';
+
+    function fetchJson(url) {
+      return fetch(url, opts).then(function (res) {
+        if (!res.ok) return null;
+        return res.json().catch(function () { return null; });
+      }).catch(function () { return null; });
+    }
+
+    Promise.all([fetchJson(ddgUrl), fetchJson(wikiUrl)]).then(function (results) {
+      if (seq !== webSearchSeq) return;
+      webAbort = null;
+      renderWebResults(query, results[0], results[1]);
+    });
+  }
+
+  function scheduleWebSearch(immediate) {
+    if (webSearchTimer) {
+      clearTimeout(webSearchTimer);
+      webSearchTimer = null;
+    }
+    var query = currentQuery.trim();
+    if (query.length < 2) {
+      webSearchSeq++;
+      cancelWebSearch();
+      hideWebResults();
+      return;
+    }
+    if (immediate) {
+      fetchWebResults(query);
+      return;
+    }
+    webSearchTimer = setTimeout(function () {
+      webSearchTimer = null;
+      fetchWebResults(query);
+    }, 420);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  Состояние: запрос, движок, URL                                     */
+  /* ------------------------------------------------------------------ */
+
+  function syncUrl() {
+    try {
+      var url = new URL(window.location.href);
+      if (currentQuery) url.searchParams.set('q', currentQuery);
+      else url.searchParams.delete('q');
+      if (currentEngine !== 'local') url.searchParams.set('engine', currentEngine);
+      else url.searchParams.delete('engine');
+      window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+    } catch (e) {}
+  }
+
+  function renderWebStrip() {
+    if (!webStrip || !webStripLinks) return;
+    if (!currentQuery.trim()) {
+      webStrip.hidden = true;
+      webStripLinks.innerHTML = '';
+      return;
+    }
+    webStripLinks.innerHTML = engineButtonsHtml();
+    webStrip.hidden = false;
   }
 
   function setQuery(value, options) {
     options = options || {};
     var raw = String(value || '').trim();
     currentQuery = raw;
-    if (searchInput.value !== raw) searchInput.value = raw;
+    if (searchInput && searchInput.value !== raw) searchInput.value = raw;
     if (clearBtn) clearBtn.hidden = !raw;
     renderCatalog();
-    if (options.syncUrl !== false) {
-      try {
-        var url = new URL(window.location.href);
-        if (raw) url.searchParams.set('q', raw);
-        else url.searchParams.delete('q');
-        window.history.replaceState(null, '', url.pathname + url.search + url.hash);
-      } catch (e) {}
+    renderWebStrip();
+    scheduleWebSearch(!!options.immediate);
+    if (options.syncUrl !== false) syncUrl();
+  }
+
+  function setEngine(value, options) {
+    options = options || {};
+    var engineId = ENGINES[value] ? value : 'local';
+    currentEngine = engineId;
+    var engine = ENGINES[engineId];
+
+    if (enginesEl) {
+      Array.prototype.forEach.call(enginesEl.querySelectorAll('.engine'), function (btn) {
+        var active = btn.getAttribute('data-engine') === engineId;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
     }
+    if (searchInput) {
+      searchInput.setAttribute('placeholder', engine.placeholder);
+      searchInput.setAttribute('aria-label', engineId === 'local' ? 'Поиск по сайтам rb-o.ru' : 'Запрос в ' + engine.name);
+    }
+    if (searchGo) {
+      var goLabel = engineId === 'local' ? 'Найти на rb-o.ru' : 'Найти в ' + engine.name;
+      searchGo.setAttribute('aria-label', goLabel);
+      searchGo.setAttribute('title', goLabel);
+    }
+    renderWebStrip();
+    renderEmptyEngines();
+    if (options.syncUrl !== false) syncUrl();
+  }
+
+  function submitSearch() {
+    var q = currentQuery.trim();
+    if (!q) {
+      if (searchInput) searchInput.focus();
+      return;
+    }
+    if (currentEngine !== 'local') {
+      openEngine(currentEngine, q);
+      return;
+    }
+    var matched = filterSites(q);
+    if (matched.length === 1) {
+      openUrlNewTab(matched[0].url);
+      return;
+    }
+    var catalog = $('catalog');
+    if (catalog) catalog.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  События поиска                                                     */
+  /* ------------------------------------------------------------------ */
+
+  if (enginesEl) {
+    enginesEl.addEventListener('click', function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest('.engine') : null;
+      if (!btn) return;
+      setEngine(btn.getAttribute('data-engine'));
+    });
+  }
+
+  if (searchForm) {
+    searchForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      submitSearch();
+    });
   }
 
   if (searchInput) {
@@ -222,45 +652,70 @@
         }
       }
     });
-    if (clearBtn) {
-      clearBtn.addEventListener('click', function () {
-        setQuery('');
-        searchInput.focus();
-      });
-    }
-    var resetBtn = $('resetSearch');
-    if (resetBtn) {
-      resetBtn.addEventListener('click', function () {
-        setQuery('');
-        searchInput.focus();
-      });
-    }
-    Array.prototype.forEach.call(document.querySelectorAll('.chip[data-q]'), function (chip) {
-      chip.addEventListener('click', function () {
-        setQuery(chip.getAttribute('data-q') || '');
-        searchInput.focus();
-        var catalog = $('catalog');
-        if (catalog) catalog.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
-    });
-    document.addEventListener('keydown', function (e) {
-      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
-      var target = e.target;
-      var tag = target && target.tagName ? target.tagName.toLowerCase() : '';
-      if (tag === 'input' || tag === 'textarea' || tag === 'select' || (target && target.isContentEditable)) return;
-      e.preventDefault();
-      searchInput.focus();
-      searchInput.select();
+  }
+
+  if (clearBtn) {
+    clearBtn.addEventListener('click', function () {
+      setQuery('');
+      if (searchInput) searchInput.focus();
     });
   }
 
+  var resetBtn = $('resetSearch');
+  if (resetBtn) {
+    resetBtn.addEventListener('click', function () {
+      setQuery('');
+      if (searchInput) searchInput.focus();
+    });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('.chip[data-q]'), function (chip) {
+    chip.addEventListener('click', function () {
+      setQuery(chip.getAttribute('data-q') || '');
+      if (searchInput) searchInput.focus();
+      var catalog = $('catalog');
+      if (catalog) catalog.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+
+  function handleWebLinkClick(e) {
+    var btn = e.target && e.target.closest ? e.target.closest('.web-link, .web-link-inline') : null;
+    if (!btn) return;
+    openEngine(btn.getAttribute('data-engine'), currentQuery);
+  }
+  if (webStripLinks) webStripLinks.addEventListener('click', handleWebLinkClick);
+  if (emptyEngines) emptyEngines.addEventListener('click', handleWebLinkClick);
+  if (webPanel) webPanel.addEventListener('click', handleWebLinkClick);
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+    var target = e.target;
+    var tag = target && target.tagName ? target.tagName.toLowerCase() : '';
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || (target && target.isContentEditable)) return;
+    if (!searchInput) return;
+    e.preventDefault();
+    searchInput.focus();
+    searchInput.select();
+  });
+
+  /* ------------------------------------------------------------------ */
+  /*  Инициализация поиска                                               */
+  /* ------------------------------------------------------------------ */
+
   var statSites = $('statSites');
   if (statSites) statSites.textContent = String(SITES.length);
+
   var initialQuery = '';
+  var initialEngine = 'local';
   try {
-    initialQuery = new URLSearchParams(window.location.search).get('q') || '';
+    var initialParams = new URLSearchParams(window.location.search);
+    initialQuery = initialParams.get('q') || '';
+    initialEngine = initialParams.get('engine') || 'local';
   } catch (e) {}
-  setQuery(initialQuery, { syncUrl: false });
+
+  setEngine(initialEngine, { syncUrl: false });
+  setQuery(initialQuery, { syncUrl: false, immediate: true });
+  syncUrl();
 
   /* ------------------------------------------------------------------ */
   /*  Единый вход через R.B.O. (OAuth 2.0 + PKCE)                        */

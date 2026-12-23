@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#060a14">
-  <title>R.B.O. — поиск по сайтам rb-o.ru</title>
-  <meta name="description" content="R.B.O. — единый поиск по сайтам экосистемы rb-o.ru: Bord, МАФИЯ · Ночной город, NEPHRO HUB, Polsking. Один аккаунт для всех проектов.">
-  <meta property="og:title" content="R.B.O. — поиск по сайтам rb-o.ru">
-  <meta property="og:description" content="Поиск по сайтам rb-o.ru и единый аккаунт R.B.O. для всех проектов.">
+  <title>R.B.O. — поисковик по rb-o.ru и интернету</title>
+  <meta name="description" content="R.B.O. — поисковик по сайтам rb-o.ru и интернету: DuckDuckGo, Яндекс, Google, Bing, Википедия и каталог проектов Bord, МАФИЯ, NEPHRO HUB, Polsking. Один аккаунт для всех проектов.">
+  <meta property="og:title" content="R.B.O. — поисковик по rb-o.ru и интернету">
+  <meta property="og:description" content="Поиск по сайтам rb-o.ru и всему интернету: DuckDuckGo, Яндекс, Google, Bing, Википедия. Один аккаунт R.B.O. для всех проектов.">
   <meta property="og:type" content="website">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
@@ -39,16 +39,34 @@
 
   <main>
     <section class="hero container">
-      <div class="hero-badge"><span class="pulse"></span>Экосистема rb-o.ru</div>
-      <h1><span class="grad">R.B.O.</span> — поиск по сайтам<br>rb-o.ru</h1>
-      <p class="hero-sub">Все проекты на поддоменах <b>rb-o.ru</b> в одном месте: один поиск, один аккаунт, быстрый переход куда нужно.</p>
+      <div class="hero-badge"><span class="pulse"></span>Поисковик · экосистема rb-o.ru</div>
+      <h1><span class="grad">R.B.O.</span> — поисковик<br>по rb-o.ru и интернету</h1>
+      <p class="hero-sub">Ищите по проектам <b>rb-o.ru</b> и сразу — во всём интернете: <b>DuckDuckGo</b>, Яндекс, Google, Bing и Википедия. Один поиск и один аккаунт для всей экосистемы.</p>
 
-      <div class="search" role="search">
-        <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
-        <input id="search" type="search" inputmode="search" autocomplete="off" spellcheck="false" placeholder="Поиск: редактор, мафия, инструменты, польский…" aria-label="Поиск по сайтам rb-o.ru">
-        <button type="button" class="search-clear" id="searchClear" aria-label="Очистить поиск" hidden>&times;</button>
-        <kbd class="search-kbd" id="searchKbd">/</kbd>
+      <div class="engines" id="engines" role="tablist" aria-label="Где искать">
+        <button type="button" class="engine is-active" role="tab" aria-selected="true" data-engine="local"><span class="engine-dot" style="background:linear-gradient(135deg,#8ab4ff,#38e1d6)"></span>Сайты rb-o.ru</button>
+        <button type="button" class="engine" role="tab" aria-selected="false" data-engine="duckduckgo"><span class="engine-dot" style="background:#de5833"></span>DuckDuckGo</button>
+        <button type="button" class="engine" role="tab" aria-selected="false" data-engine="yandex"><span class="engine-dot" style="background:#fc3f1d"></span>Яндекс</button>
+        <button type="button" class="engine" role="tab" aria-selected="false" data-engine="google"><span class="engine-dot" style="background:#4285f4"></span>Google</button>
+        <button type="button" class="engine" role="tab" aria-selected="false" data-engine="bing"><span class="engine-dot" style="background:#149e9e"></span>Bing</button>
+        <button type="button" class="engine" role="tab" aria-selected="false" data-engine="wikipedia"><span class="engine-dot" style="background:#cbd5e1"></span>Википедия</button>
       </div>
+
+      <form class="search" id="searchForm" role="search" autocomplete="off">
+        <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+        <input id="search" name="q" type="search" inputmode="search" autocomplete="off" spellcheck="false" placeholder="Поиск по сайтам rb-o.ru: редактор, мафия, инструменты…" aria-label="Поиск по сайтам rb-o.ru">
+        <button type="button" class="search-clear" id="searchClear" aria-label="Очистить поиск" hidden>&times;</button>
+        <kbd class="search-kbd" id="searchKbd" title="Нажмите /, чтобы перейти к поиску">/</kbd>
+        <button type="submit" class="search-go" id="searchGo" aria-label="Найти на rb-o.ru" title="Найти на rb-o.ru">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+        </button>
+      </form>
+
+      <div class="web-strip" id="webStrip" hidden>
+        <span class="web-strip-label">Искать в интернете:</span>
+        <div class="web-strip-links" id="webStripLinks"></div>
+      </div>
+
       <div class="quick" aria-label="Популярные запросы">
         <span class="quick-label">Часто ищут:</span>
         <button type="button" class="chip" data-q="редактор">редактор</button>
@@ -58,24 +76,36 @@
       </div>
       <ul class="stats">
         <li><b id="statSites">4</b><span>проекта в каталоге</span></li>
-        <li><b>1</b><span>аккаунт для всех</span></li>
+        <li><b>5</b><span>поисковиков в одном месте</span></li>
         <li><b class="mono-b">rb-o.ru</b><span>общий домен</span></li>
       </ul>
+    </section>
+
+    <section class="web-results container" id="webResults" hidden>
+      <div class="catalog-head">
+        <div>
+          <p class="eyebrow">Из интернета</p>
+          <h2>Ответы и статьи</h2>
+        </div>
+        <span class="count" id="webSources">DuckDuckGo · Википедия</span>
+      </div>
+      <div class="web-panel" id="webPanel"></div>
     </section>
 
     <section class="catalog container" id="catalog">
       <div class="catalog-head">
         <div>
           <p class="eyebrow">Каталог</p>
-          <h2 id="catalogTitle">Все проекты</h2>
+          <h2 id="catalogTitle">Проекты rb-o.ru</h2>
         </div>
         <span class="count" id="count" aria-live="polite"></span>
       </div>
       <div class="cards" id="cards"></div>
       <div class="empty" id="empty" hidden>
         <div class="empty-icon" aria-hidden="true">⌕</div>
-        <h3>Ничего не нашлось</h3>
-        <p>Попробуйте другой запрос — например, «текст», «3d» или «игра».</p>
+        <h3>На rb-o.ru ничего не нашлось</h3>
+        <p>Попробуйте другой запрос — например, «текст», «3d» или «игра». А ещё этот запрос можно поискать в интернете:</p>
+        <div class="empty-engines" id="emptyEngines"></div>
         <button type="button" class="btn btn-ghost btn-sm" id="resetSearch">Сбросить поиск</button>
       </div>
     </section>
