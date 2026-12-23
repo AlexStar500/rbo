@@ -2,6 +2,22 @@
 (function () {
   'use strict';
 
+  // Портал всегда работает по HTTPS: на HTTP браузер отключает crypto.subtle,
+  // без которого нельзя сгенерировать PKCE и войти через R.B.O.
+  if (
+    window.location.protocol === 'http:' &&
+    window.location.hostname !== 'localhost' &&
+    window.location.hostname !== '127.0.0.1'
+  ) {
+    window.location.replace(
+      'https://' + window.location.host +
+      window.location.pathname +
+      window.location.search +
+      window.location.hash
+    );
+    return;
+  }
+
   /* ------------------------------------------------------------------ */
   /*  Каталог проектов rb-o.ru                                           */
   /* ------------------------------------------------------------------ */
@@ -269,9 +285,18 @@
       window.location.href = 'https://login.rb-o.ru/login';
       return;
     }
-    auth.login().catch(function () {
+    var flow;
+    try {
+      flow = auth.login();
+    } catch (e) {
       showToast('Не удалось начать вход. Попробуйте ещё раз.');
-    });
+      return;
+    }
+    if (flow && typeof flow.catch === 'function') {
+      flow.catch(function (err) {
+        showToast((err && err.message) || 'Не удалось начать вход. Попробуйте ещё раз.');
+      });
+    }
   }
 
   function handleLogout() {

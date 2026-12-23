@@ -2398,6 +2398,21 @@ async function dispatch(request, env) {
   const host = url.hostname.toLowerCase();
   const cors = corsHeaders(request, env);
 
+  // Всё работает только по HTTPS: Secure-cookie и crypto.subtle в браузере
+  // доступны лишь в защищённом контексте. 308 сохраняет метод и тело запроса.
+  const isLocal = host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || host === '::1';
+  if (!isLocal) {
+    const xfp = (request.headers.get('X-Forwarded-Proto') || '').toLowerCase();
+    const cfVisitor = request.headers.get('CF-Visitor') || '';
+    const looksHttp =
+      url.protocol === 'http:' ||
+      xfp === 'http' ||
+      /"scheme"\s*:\s*"http"/i.test(cfVisitor);
+    if (looksHttp) {
+      return redirectTo('https://' + url.host + url.pathname + url.search, 308);
+    }
+  }
+
   if (method === 'OPTIONS') {
     return new Response(null, { status: 204, headers: cors });
   }

@@ -21,6 +21,7 @@
 (function (global) {
   'use strict';
 
+
   var DEFAULT_ISSUER = 'https://login.rb-o.ru';
   var STORAGE_PREFIX = 'rbo_auth_v1:';
 
@@ -34,13 +35,16 @@
     var arr = new Uint8Array(bytes || 32);
     var cryptoObj = global.crypto || global.msCrypto;
     if (!cryptoObj || !cryptoObj.getRandomValues) {
-      throw new Error('RBOAuth: браузер не поддерживает crypto.getRandomValues');
+      throw makeError('insecure_context', 'Браузер не поддерживает криптографию. Откройте сайт по HTTPS.');
     }
     cryptoObj.getRandomValues(arr);
     return b64url(arr);
   }
 
   function sha256b64url(text) {
+    if (!global.crypto || !global.crypto.subtle || typeof global.crypto.subtle.digest !== 'function') {
+      return Promise.reject(makeError('insecure_context', 'Для входа откройте сайт по HTTPS.'));
+    }
     var data = new TextEncoder().encode(text);
     return global.crypto.subtle.digest('SHA-256', data).then(function (digest) {
       return b64url(new Uint8Array(digest));
